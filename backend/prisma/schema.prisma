@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  PATIENT
+  PHARMACY
+  ADMIN
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  READY_FOR_COLLECTION
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id              String           @id @default(uuid()) @db.Uuid
+  name            String           @db.VarChar(120)
+  email           String           @unique @db.VarChar(254)
+  passwordHash    String           @db.VarChar(255)
+  role            UserRole         @default(PATIENT)
+  phone           String?          @db.VarChar(32)
+  area            String?          @db.VarChar(120)
+  isActive        Boolean          @default(true)
+  avatarUrl       String?          @db.VarChar(500)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  pharmacyProfile PharmacyProfile?
+  sessions        Session[]
+  passwordResetTokens PasswordResetToken[]
+  reservations    Reservation[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model PharmacyProfile {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @unique @db.Uuid
+  businessName String   @db.VarChar(160)
+  district     String   @db.VarChar(120)
+  address      String   @db.VarChar(240)
+  openingHours String?  @db.VarChar(120)
+  isVerified   Boolean  @default(false)
+  photoUrl     String?  @db.VarChar(500)
+  notifyReservationEmail Boolean @default(true)
+  notifyReservationSms   Boolean @default(false)
+  notifyLowStock         Boolean @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inventory    InventoryListing[]
+
+  @@map("pharmacy_profiles")
+}
+
+model Medicine {
+  id          String             @id @default(uuid()) @db.Uuid
+  name        String             @db.VarChar(160)
+  generic     String?            @db.VarChar(160)
+  category    String             @db.VarChar(80)
+  description String             @db.VarChar(500)
+  form        String             @db.VarChar(120)
+  image       String             @default("tablet") @db.VarChar(40)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  listings    InventoryListing[]
+
+  @@unique([name, form])
+  @@index([category])
+  @@map("medicines")
+}
+
+model InventoryListing {
+  id                String        @id @default(uuid()) @db.Uuid
+  pharmacyProfileId String        @db.Uuid
+  medicineId        String        @db.Uuid
+  price             Int
+  quantity          Int
+  isActive          Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  pharmacy          PharmacyProfile @relation(fields: [pharmacyProfileId], references: [id], onDelete: Cascade)
+  medicine          Medicine      @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  reservations      Reservation[]
+
+  @@unique([pharmacyProfileId, medicineId])
+  @@index([medicineId, isActive])
+  @@index([pharmacyProfileId, isActive])
+  @@map("inventory_listings")
+}
+
+model Reservation {
+  id         String            @id @default(uuid()) @db.Uuid
+  patientId  String            @db.Uuid
+  listingId  String            @db.Uuid
+  quantity   Int
+  unitPrice  Int
+  status     ReservationStatus @default(PENDING)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  patient    User              @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  listing    InventoryListing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, createdAt])
+  @@index([listingId, status])
+  @@index([createdAt])
+  @@map("reservations")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @db.Char(64)
+  userId    String   @db.Uuid
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @db.Char(64)
+  userId    String   @db.Uuid
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
