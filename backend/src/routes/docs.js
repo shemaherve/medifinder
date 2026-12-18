@@ -12,6 +12,7 @@ router.use(express.static(assets, { index: false }))
 router.get('/swagger-ui-init.js', swaggerUi.serve)
 router.get('/', swaggerUi.setup(null, {
   swaggerUrl: '/api/docs/openapi.json',
+  swaggerOptions: { validatorUrl: null },
   explorer: true,
   customSiteTitle: 'MedFinder API Documentation',
 }))
