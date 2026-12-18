@@ -5,6 +5,11 @@ import { openapiDocument } from '../docs/openapi.js'
 const router = Router()
 
 router.get('/openapi.json', (_req, res) => res.json(openapiDocument))
-router.use('/', swaggerUi.serve, swaggerUi.setup(openapiDocument, { explorer: true, customSiteTitle: 'MedFinder API Documentation' }))
+router.use(swaggerUi.serve)
+router.get('/', swaggerUi.setup(null, {
+  swaggerUrl: '/api/docs/openapi.json',
+  explorer: true,
+  customSiteTitle: 'MedFinder API Documentation',
+}))
 
 export default router

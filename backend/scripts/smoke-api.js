@@ -100,10 +100,20 @@ async function expect(method, path, options = {}) {
 }
 
 try {
+  const home = await fetch(new URL('/', apiBase))
+  assert.equal(home.status, 200)
+  assert.equal(await home.text(), 'Backend is running ok!!!')
   const health = await expect('GET', '/health')
   assert.equal(health.payload.status, 'ok')
   const docs = await expect('GET', '/docs')
   assert.match(docs.payload, /swagger|openapi/i)
+  for (const file of ['swagger-ui-bundle.js', 'swagger-ui-standalone-preset.js', 'swagger-ui-init.js', 'swagger-ui.css']) {
+    const asset = await fetch(new URL(file, docs.response.url))
+    assert.equal(asset.status, 200, file)
+    const mime = file.endsWith('.css') ? /^text\/css\b/ : /^(text|application)\/javascript\b/
+    assert.match(asset.headers.get('content-type') || '', mime, file)
+    assert.doesNotMatch(await asset.text(), /^\s*</, file)
+  }
   const spec = await expect('GET', '/docs/openapi.json')
   for (const path of ['/auth/login', '/catalog/medicines', '/pharmacy/inventory', '/reservations', '/admin/reports', '/uploads/images']) assert.ok(spec.payload.paths[path], `OpenAPI is missing ${path}`)
   validateOpenApiDocument(spec.payload)

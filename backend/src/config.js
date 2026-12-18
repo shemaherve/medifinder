@@ -30,6 +30,8 @@ export const config = {
   databaseConfigured: z.string().url().safeParse(process.env.DATABASE_URL).success,
   allowedOrigins: [
     new URL(parsed.data.APP_BASE_URL).origin,
+    // Swagger UI sends the API's own origin when executing POST, PATCH and DELETE.
+    parsed.data.NODE_ENV === 'production' ? 'https://medifinde01.vercel.app' : `http://localhost:${parsed.data.PORT}`,
     ...parsed.data.CORS_ORIGIN.split(',').map(origin => origin.trim().replace(/\/$/, '')).filter(Boolean),
   ],
   sessionLifetimeMs: 7 * 24 * 60 * 60 * 1000,
