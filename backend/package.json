@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "db:generate": "prisma generate",
@@ -33,7 +34,7 @@
     "tsx": "4.23.15"
   },
   "overrides": {
-    "prisma": {
+    "@prisma/config": {
       "deepmerge-ts": "^8.0.0",
       "effect": "3.22.1"
     }
